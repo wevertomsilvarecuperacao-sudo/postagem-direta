@@ -5,8 +5,8 @@ from mathutils import Vector
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 KEY, OUT = argv[0], argv[1]
-FAST = '--fast' in argv
-CYCLES = '--cycles' in argv
+FAST = 'fast' in argv
+CYCLES = 'cycles' in argv
 HERE = os.path.dirname(os.path.abspath(__file__))
 FPS = 15
 SPACING = 60.0
@@ -713,15 +713,15 @@ for i in range(n):
 if cam_d.animation_data and cam_d.animation_data.action:
     pass
 
-sc.frame_start = rarg('--from', 1)
-sc.frame_end = rarg('--to', NF)
+sc.frame_start = rarg('from', 1)
+sc.frame_end = rarg('to', NF)
 os.makedirs(OUT, exist_ok=True)
 json.dump({'fps': FPS, 'frames': NF, 'sfx': sorted(SFX)}, open(os.path.join(OUT, 'meta.json'), 'w'))
 sc.render.filepath = os.path.join(OUT, 'f_')
 sc.render.image_settings.file_format = 'JPEG'
 sc.render.image_settings.quality = 92
-if '--still' in argv:
-    for fr in [int(x) for x in argv[argv.index('--still') + 1].split(',')]:
+if 'still' in argv:
+    for fr in [int(x) for x in argv[argv.index('still') + 1].split(',')]:
         sc.frame_set(fr)
         sc.render.filepath = os.path.join(OUT, 's_%04d.jpg' % fr)
         bpy.ops.render.render(write_still=True)

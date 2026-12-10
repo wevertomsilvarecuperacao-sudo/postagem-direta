@@ -32,8 +32,8 @@ def render(key, extra, gpu, frm=None):
     env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(gpu))
     r = subprocess.run(cmd, capture_output=True, text=True, env=env)
     return r, d
-MODE = ['--cycles']
-t = time.time(); r, d = render(keys[0], MODE + ['--from', '300', '--to', '305'], 0)
+MODE = ['cycles']
+t = time.time(); r, d = render(keys[0], MODE + ['from', '300', 'to', '305'], 0)
 log('probe', 'sec total %.1f' % (time.time() - t), 'files', len(os.listdir(d)) if os.path.isdir(d) else 0, r.stderr[-300:] if r.returncode else '')
 log([l for l in r.stdout.splitlines() if 'OPTIX' in l or 'CUDA' in l or 'Device' in l][-5:])
 shutil.rmtree(d, ignore_errors=True)
