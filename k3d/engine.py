@@ -58,7 +58,7 @@ if CYCLES:
     sc.cycles.samples = 8 if FAST else 28
     sc.cycles.use_denoising = True
     try:
-        sc.cycles.denoiser = 'OPTIX'
+        sc.cycles.denoiser = 'OPENIMAGEDENOISE'
     except Exception:
         pass
     sc.cycles.max_bounces = 4
