@@ -57,7 +57,13 @@ if CYCLES:
         print('GPU setup failed', e)
     sc.cycles.samples = 8 if FAST else 28
     sc.cycles.use_denoising = True
+    try:
+        sc.cycles.denoiser = 'OPTIX'
+    except Exception:
+        pass
     sc.cycles.max_bounces = 4
+    sc.cycles.use_adaptive_sampling = True
+    sc.render.use_persistent_data = True
 else:
     sc.render.engine = 'BLENDER_EEVEE'
     ee = sc.eevee
@@ -98,28 +104,47 @@ def mat(col, rough=0.75, emit=0.0, metal=0.0):
 
 def put(o, col=None, parent=None, **kw):
     if col:
-        o.data.materials.append(mat(col, **kw))
+        if o.type == 'MESH' and o.get('shared'):
+            o.material_slots[0].link = 'OBJECT'
+            o.material_slots[0].material = mat(col, **kw)
+        else:
+            o.data.materials.append(mat(col, **kw))
     if parent:
         o.parent = parent
     return o
 
-def prim(kind, loc=(0, 0, 0), scale=(1, 1, 1), rot=(0, 0, 0), col=None, parent=None, seg=12, **kw):
+MESH = {}
+def _mk(kind, seg):
     if kind == 'cube':
-        bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=rot)
+        bpy.ops.mesh.primitive_cube_add(size=1)
     elif kind == 'sphere':
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=max(6, seg // 2), radius=0.5, location=loc, rotation=rot)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=max(6, seg // 2), radius=0.5)
     elif kind == 'ico':
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.5, location=loc, rotation=rot)
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.5)
     elif kind == 'cyl':
-        bpy.ops.mesh.primitive_cylinder_add(vertices=seg, radius=0.5, depth=1, location=loc, rotation=rot)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=seg, radius=0.5, depth=1)
     elif kind == 'cone':
-        bpy.ops.mesh.primitive_cone_add(vertices=seg, radius1=0.5, depth=1, location=loc, rotation=rot)
+        bpy.ops.mesh.primitive_cone_add(vertices=seg, radius1=0.5, depth=1)
     elif kind == 'torus':
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.5, minor_radius=0.12, location=loc, rotation=rot)
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.5, minor_radius=0.12)
     o = bpy.context.active_object
-    o.scale = scale
     if kind in ('sphere', 'cyl', 'cone', 'torus'):
         bpy.ops.object.shade_smooth()
+    m = o.data
+    m.materials.append(None)
+    bpy.data.objects.remove(o)
+    return m
+
+def prim(kind, loc=(0, 0, 0), scale=(1, 1, 1), rot=(0, 0, 0), col=None, parent=None, seg=12, **kw):
+    k = (kind, seg)
+    if k not in MESH:
+        MESH[k] = _mk(kind, seg)
+    o = bpy.data.objects.new(kind, MESH[k])
+    bpy.context.collection.objects.link(o)
+    o['shared'] = 1
+    o.location = loc
+    o.rotation_euler = rot
+    o.scale = scale
     return put(o, col, parent, **kw)
 
 def empty(loc=(0, 0, 0), parent=None):

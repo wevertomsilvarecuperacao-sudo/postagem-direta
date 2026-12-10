@@ -26,22 +26,17 @@ if not os.path.exists(BL):
 subprocess.run('apt-get install -y -qq libegl1 libgl1 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 >/dev/null 2>&1', shell=True)
 log(subprocess.run('nvidia-smi --query-gpu=name,memory.total --format=csv,noheader', shell=True, capture_output=True, text=True).stdout.strip())
 done = set(f.split('_3d')[0] for f in os.listdir(OUT) if f.endswith('_3d.mp4'))
-# probe engine: eevee first, cycles fallback
 def render(key, extra, gpu, frm=None):
     d = '%s/fr_%s' % (K, key)
     cmd = [BL, '-b', '--python', K + '/engine.py', '--', key, d] + extra
     env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(gpu))
     r = subprocess.run(cmd, capture_output=True, text=True, env=env)
     return r, d
-r, d = render(keys[0], ['--still', '30'], 0)
-ok = os.path.exists(d + '/s_0030.jpg')
-MODE = [] if ok else ['--cycles']
-if not ok:
-    log('eevee failed, using cycles', r.stderr[-800:])
+MODE = ['--cycles']
+t = time.time(); r, d = render(keys[0], MODE + ['--from', '300', '--to', '305'], 0)
+log('probe', 'sec total %.1f' % (time.time() - t), 'files', len(os.listdir(d)) if os.path.isdir(d) else 0, r.stderr[-300:] if r.returncode else '')
+log([l for l in r.stdout.splitlines() if 'OPTIX' in l or 'CUDA' in l or 'Device' in l][-5:])
 shutil.rmtree(d, ignore_errors=True)
-t = time.time(); r, d = render(keys[0], MODE + ['--from', '1', '--to', '20'], 0)
-spf = (time.time() - t) / 20; shutil.rmtree(d, ignore_errors=True)
-log('mode', MODE or 'eevee', 'sec/frame ~%.2f' % spf)
 q = [k for k in keys if k not in done]; lock = threading.Lock()
 def worker(gpu):
     while True:
