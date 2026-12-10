@@ -12,6 +12,9 @@ def get(p, dst):
 if os.environ.get('K3D_MANGA', '1') == '1':
     exec(urllib.request.urlopen(RAW + 'manga/gen.py?t=%d' % time.time()).read().decode(), {'__name__': '__main__'})
     import gc, torch; gc.collect(); torch.cuda.empty_cache()
+MODEF = urllib.request.urlopen(RAW + 'mode.txt?t=%d' % time.time()).read().decode().strip()
+if MODEF == 'manga':
+    log('mode manga only: stop'); raise SystemExit(0)
 get('engine.py', K + '/engine.py'); get('list.txt', K + '/list.txt')
 keys = [k.strip() for k in open(K + '/list.txt') if k.strip()]
 for k in keys:
